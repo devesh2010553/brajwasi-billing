@@ -70,7 +70,6 @@ mark {padding:4px 8px}
 <link rel="stylesheet" href="{{ url_for('static',filename='portal.css') }}">
 </head>
 <body>
-{% if test_sheets %}<div class="test-mode">TEST MODE · Test sheets only</div>{% endif %}
 <div class="header">
   <div class="header-title">Brajwasi Travels</div>
   <div class="header-sub">Billing &amp; driver management</div>
@@ -158,7 +157,7 @@ mark {padding:4px 8px}
   <div class="modal-box">
     <div class="modal-icon">⚠️</div>
     <div class="modal-title">Clear ALL entries?<br><small>सभी entries डिलीट होंगी!</small></div>
-    <div class="modal-sub"><strong id="periodName"></strong><br>{{ "Test" if test_sheets else "Live" }} sheets · {{ drivers|length }} vehicles<br>This cannot be undone.<br>क्या आप confirm करना चाहते हैं?</div>
+    <div class="modal-sub"><strong id="periodName"></strong><br>Billing sheets · {{ drivers|length }} vehicles<br>This cannot be undone.<br>क्या आप confirm करना चाहते हैं?</div>
     <div class="modal-btns">
       <button class="btn-confirm" id="confirmYes">Reset month</button>
       <button class="btn-cancel" id="confirmNo">❌ Cancel</button>

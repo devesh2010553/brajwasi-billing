@@ -21,5 +21,3 @@ body .btn-orange {background:#a53c20}
 body .btn-purple {background:#183f60}
 body input,body select,body textarea {font-size:16px}
 body :focus-visible {outline:3px solid #209b93;outline-offset:2px}
-.test-mode {background:#fff2cc;color:#663c00;text-align:center;font-size:13px;font-weight:700;padding:8px}
-.login-page .test-mode {position:fixed;top:0;left:0;right:0}

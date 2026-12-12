@@ -4,7 +4,7 @@ import unittest
 from datetime import date
 from unittest.mock import MagicMock, patch
 
-from billing import COMMON, ST, TEST_FILES, reset_requests
+from billing import reset_requests
 
 def tab(name, days):
     return {"properties": {"title": name, "sheetId": 0},
@@ -33,15 +33,20 @@ class BillingTests(unittest.TestCase):
 
     def test_routes(self):
         mock = MagicMock()
-        with patch.dict(os.environ, BILLING_MODE="test", GOOGLE_SERVICE_ACCOUNT_JSON="{}",
-                        TEST_ST_ID=ST, TEST_COMMON_ID=COMMON, MONGO_URI=""), \
+        with patch.dict(os.environ, GOOGLE_SERVICE_ACCOUNT_JSON="{}",
+                        MONGO_URI=""), \
              patch("google.oauth2.service_account.Credentials.from_service_account_info"), \
              patch("googleapiclient.discovery.build", return_value=mock):
             import app
         api = mock.spreadsheets.return_value
         client = app.app.test_client()
         form = dict(action="reset",code=app.ADMIN_CODE,month=12,year=2026)
-        st = {"sheets":[tab(k,30) for k,v in TEST_FILES.items() if v==ST]}
+        names = ["UP80JT4509", "UP80JT7912", "UP79AT9051"]
+        ST = app.DRIVERS[names[0]]["file_id"]
+        COMMON = app.DRIVERS["UP80GT6593"]["file_id"]
+        self.assertNotEqual(ST, COMMON)
+        self.assertTrue(all(app.DRIVERS[k]["file_id"] == ST for k in names))
+        st = {"sheets":[tab(k,30) for k in names]}
         common = {"sheets":[tab("UP80GT6593",30)]}
         api.get.return_value.execute.side_effect = [st,{"sheets":[dict(tab("UP80GT6593",30),data=[{}])]},st,common]
         client.post("/admin", data=form)

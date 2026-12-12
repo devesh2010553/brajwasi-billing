@@ -1,5 +1,5 @@
 from flask import Flask, render_template, request, redirect, session, send_from_directory, jsonify
-from billing import configure, reset_all
+from billing import reset_all
 import json, os, math, calendar
 from datetime import datetime, timedelta, time
 from google.oauth2 import service_account
@@ -16,10 +16,6 @@ app.permanent_session_lifetime = timedelta(days=3650)
 
 with open("driver.json", "r") as f:
     DRIVERS = json.load(f)
-
-mode = os.getenv("BILLING_MODE", "live")
-configure(DRIVERS, mode, os.environ)
-app.jinja_env.globals["test_sheets"] = mode == "test"
 
 sa_json = os.getenv("GOOGLE_SERVICE_ACCOUNT_JSON")
 if not sa_json:

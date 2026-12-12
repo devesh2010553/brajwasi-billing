@@ -2,21 +2,6 @@
 import calendar
 from datetime import date
 
-ST = "1b2sD5fOrDdfGGa-8-M0PEBUg5ZSXFzhxF1Oj2-R6FVU"
-COMMON = "1Fu08Gou2DB4YmZi1Z4pXKON8GCVUlsdG"
-TEST_FILES = dict.fromkeys(("UP80JT4509", "UP80JT7912", "UP79AT9051"), ST)
-TEST_FILES["UP80GT6593"] = COMMON
-
-
-def configure(drivers, mode, env):
-    if mode not in ("test", "live"):
-        raise ValueError("BILLING_MODE must be test or live")
-    if mode == "test":
-        for car, info in drivers.items():
-            key = "TEST_COMMON_ID" if car == "UP80GT6593" else "TEST_ST_ID"
-            info["file_id"] = env.get(key, TEST_FILES[car])
-
-
 def cell(value):
     kind = "stringValue" if isinstance(value, str) else "numberValue"
     return {"userEnteredValue": {kind: value}}

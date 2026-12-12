@@ -253,7 +253,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 <link rel="stylesheet" href="{{ url_for('static',filename='portal.css') }}">
 </head>
 <body>
-{% if test_sheets %}<div class="test-mode">TEST MODE · Test sheets only</div>{% endif %}
 {% if entry_photo and entry_photo.mode == 'watermark' and entry_photo.url %}
 <div class="entry-watermark"
      id="entryWatermark"
