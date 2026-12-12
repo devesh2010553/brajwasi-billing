@@ -1,0 +1,25 @@
+body, body.login-page {
+  --bg:#f1f5f8;
+  --accent:#09695f;
+  --border:#d9e3e9;
+  --text:#132e42;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,sans-serif;
+}
+body .header {background:linear-gradient(110deg,#112d46,#086963);box-shadow:none}
+body .header-sub {color:#d1f4ed}
+body .card,body .login-card {
+  background:white;
+  border:1px solid var(--border);
+  border-radius:18px;
+  box-shadow:0 5px 18px #16384f09;
+  padding:clamp(15px,3vw,24px);
+}
+body .btn,body.login-page .btn {background:#09695f;min-height:46px}
+body .btn-orange {background:#a53c20}
+body .btn-purple {background:#183f60}
+body input,body select,body textarea {font-size:16px}
+body :focus-visible {outline:3px solid #209b93;outline-offset:2px}
+.test-mode {background:#fff2cc;color:#663c00;text-align:center;font-size:13px;font-weight:700;padding:8px}
+.login-page .test-mode {position:fixed;top:0;left:0;right:0}

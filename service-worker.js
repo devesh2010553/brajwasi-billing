@@ -1,9 +1,10 @@
-const CACHE_NAME = "brajwasi-v16";
+const CACHE_NAME = "brajwasi-v17";
 
 const ASSETS = [
   "/",
   "/entry",
   "/static/style.css",
+  "/static/portal.css",
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png",
   "/manifest.json"

@@ -8,8 +8,10 @@
 <meta name="theme-color" content="#1e6ebb">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='portal.css') }}">
 </head>
 <body class="login-page">
+{% if test_sheets %}<div class="test-mode">TEST MODE · Test sheets only</div>{% endif %}
 <div class="login-card">
   <div class="logo">
     <img src="{{ url_for('static', filename='icons/icon-192.png') }}"

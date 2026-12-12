@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request, redirect, session, send_from_directory, jsonify
+from billing import configure, reset_all
 import json, os, math, calendar
 from datetime import datetime, timedelta, time
 from google.oauth2 import service_account
@@ -15,6 +16,10 @@ app.permanent_session_lifetime = timedelta(days=3650)
 
 with open("driver.json", "r") as f:
     DRIVERS = json.load(f)
+
+mode = os.getenv("BILLING_MODE", "live")
+configure(DRIVERS, mode, os.environ)
+app.jinja_env.globals["test_sheets"] = mode == "test"
 
 sa_json = os.getenv("GOOGLE_SERVICE_ACCOUNT_JSON")
 if not sa_json:
@@ -313,6 +318,13 @@ def entry():
             total_km = closing - opening
 
             row = entry_date.day + 7
+            # A stale date from a longer month can otherwise overwrite TOTAL.
+            expected = (entry_date - datetime(1899, 12, 30).date()).days
+            actual = sheets.spreadsheets().values().get(
+                spreadsheetId=info["file_id"], range=f"{info['sheet']}!B{row}",
+                valueRenderOption="UNFORMATTED_VALUE").execute().get("values")
+            if actual != [[expected]]:
+                raise ValueError("Date does not match the billing sheet. Check the month with admin.")
             rng = f"{info['sheet']}!C{row}:I{row}"
 
             values = [[
@@ -605,40 +617,7 @@ def admin():
                                  f"{first_ord} {month_name} {year} "
                                  f"to {last_ord} {month_name} {year}")
 
-                with open("driver.json") as f:
-                    drivers = json.load(f)
-
-                for car, info in drivers.items():
-                    sheet   = info["sheet"]
-                    file_id = info["file_id"]
-
-                    sheets.spreadsheets().values().update(
-                        spreadsheetId=file_id, range=f"{sheet}!A3",
-                        valueInputOption="USER_ENTERED",
-                        body={"values": [[title_text]]}
-                    ).execute()
-
-                    date_values = [
-                        [day, datetime(year, month, day).strftime("%d-%b-%y")]
-                        for day in range(1, days_in_month + 1)
-                    ]
-                    sheets.spreadsheets().values().update(
-                        spreadsheetId=file_id,
-                        range=f"{sheet}!A8:B{7 + days_in_month}",
-                        valueInputOption="USER_ENTERED",
-                        body={"values": date_values}
-                    ).execute()
-
-                    if days_in_month < 31:
-                        sheets.spreadsheets().values().clear(
-                            spreadsheetId=file_id,
-                            range=f"{sheet}!A{8 + days_in_month}:I{7 + 31}"
-                        ).execute()
-
-                    sheets.spreadsheets().values().clear(
-                        spreadsheetId=file_id,
-                        range=f"{sheet}!C8:I{7 + days_in_month}"
-                    ).execute()
+                reset_all(sheets.spreadsheets(), DRIVERS, year, month, title_text)
 
                 msg = (f"✅ All sheets updated for {month_name} {year} "
                        f"({days_in_month} days).")
@@ -651,7 +630,8 @@ def admin():
     drivers = list(DRIVERS.keys())
 
     return render_template("admin.html", msg=msg, cls=cls,
-                           cur_month=now.month, cur_year=now.year,
+                           cur_month=request.form.get("month", now.month, type=int),
+                           cur_year=now.year, selected_year=request.form.get("year", now.year, type=int),
                            drivers=drivers, subs=subs,
                            entry_photo_settings=load_entry_photo_settings())
 

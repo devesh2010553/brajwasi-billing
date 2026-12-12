@@ -51,15 +51,54 @@ input[type=file] { width:100%; background:var(--input-bg); border:1.5px dashed v
 .photo-preview img { width:100%; display:block; max-height:180px; object-fit:contain; }
 .small-note { font-size:0.76rem; color:var(--muted); line-height:1.45; margin-top:8px; }
 .btn-green { background:linear-gradient(135deg,var(--green),#15803d); }
+.period,.calendar {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calendar {grid-template-columns:repeat(7,1fr);gap:4px;margin-top:15px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+.calendar span,mark {padding:6px 0;border-radius:6px}
+.sun,mark {background:#fff2cc;color:#764708;font-weight:700}
+.weekday,.legend {font-size:12px;color:#52667a}
+.legend {margin:10px 0 16px;text-align:right}
+mark {padding:4px 8px}
+.header {text-align:center}
+.card-title {font-size:16px;letter-spacing:0;text-transform:none}
+@media(min-width:800px){
+.container {max-width:1020px;display:grid;grid-template-columns:1.1fr 1fr;column-gap:18px;padding:24px}
+.container>.card:has(#resetForm){grid-row:span 2;align-self:start}
+.msg,.back-link {grid-column:1/-1}
+.calendar span {padding:13px 0}
+}
 </style>
+<link rel="stylesheet" href="{{ url_for('static',filename='portal.css') }}">
 </head>
 <body>
+{% if test_sheets %}<div class="test-mode">TEST MODE · Test sheets only</div>{% endif %}
 <div class="header">
-  <div class="header-title">⚙️ Admin Panel</div>
-  <div class="header-sub">Brajwasi Travels — Management</div>
+  <div class="header-title">Brajwasi Travels</div>
+  <div class="header-sub">Billing &amp; driver management</div>
 </div>
 <div class="container">
 {% if msg %}<div class="msg {{ cls }}">{{ msg }}</div>{% endif %}
+<div class="card">
+  <div class="card-title">Reset billing month</div>
+  <p style="font-size:0.79rem;color:var(--muted);margin-bottom:12px;line-height:1.5;">Clears daily entries for all {{ drivers|length }} vehicles and sets every remark to <b>No Movement</b>.<br><span style="font-size:0.75rem;">सभी शीट reset होंगी — पुरानी entries हट जाएंगी।</span></p>
+  <form method="post" id="resetForm">
+    <input type="hidden" name="action" value="reset">
+    {% set names=['January','February','March','April','May','June','July','August','September','October','November','December'] %}
+    <div class="period"><div><label for="month">Month / महीना</label>
+    <select id="month" name="month">
+      {% for m in range(1,13) %}<option value="{{ m }}" {% if m==cur_month %}selected{% endif %}>{{ names[m-1] }}</option>{% endfor %}
+    </select>
+    </div><div><label for="year">Year / वर्ष</label>
+    <select id="year" name="year">
+      {% for y in range(cur_year-1,cur_year+3) %}<option value="{{ y }}" {% if y==selected_year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+    </div></div>
+    <div class="calendar" id="calendar" aria-label="Billing dates"></div>
+    <p class="legend" aria-live="polite"><span id="summary"></span> · <mark>Sunday</mark></p>
+    <label>Admin Code</label>
+    <input type="password" name="code" placeholder="Admin code" required>
+    <button type="submit" class="btn btn-orange" id="resetBtn">🔄 Reset Month</button>
+  </form>
+</div>
 <div class="card">
   <div class="card-title">🔔 Send Push Notification</div>
   <div class="sub-count">Active subscriptions: <b>{{ subs|length }}</b> driver(s)</div>
@@ -113,34 +152,15 @@ input[type=file] { width:100%; background:var(--input-bg); border:1.5px dashed v
     <button type="submit" class="btn btn-green" id="photoBtn">💾 Save Photo Setting</button>
   </form>
 </div>
-<div class="card">
-  <div class="card-title">🗓️ Month Reset</div>
-  <p style="font-size:0.79rem;color:var(--muted);margin-bottom:12px;line-height:1.5;">Updates title, dates &amp; clears entries in all sheets.<br><span style="font-size:0.75rem;">सभी शीट reset होंगी — पुरानी entries हट जाएंगी।</span></p>
-  <form method="post" id="resetForm">
-    <input type="hidden" name="action" value="reset">
-    {% set names=['January','February','March','April','May','June','July','August','September','October','November','December'] %}
-    <label>Month / महीना</label>
-    <select name="month">
-      {% for m in range(1,13) %}<option value="{{ m }}" {% if m==cur_month %}selected{% endif %}>{{ names[m-1] }}</option>{% endfor %}
-    </select>
-    <label>Year / वर्ष</label>
-    <select name="year">
-      {% for y in range(cur_year-1,cur_year+3) %}<option value="{{ y }}" {% if y==cur_year %}selected{% endif %}>{{ y }}</option>{% endfor %}
-    </select>
-    <label>Admin Code</label>
-    <input type="password" name="code" placeholder="Admin code" required>
-    <button type="submit" class="btn btn-orange" id="resetBtn">🔄 Reset Month</button>
-  </form>
-</div>
 <div class="back-link"><a href="/">← Back to Login</a></div>
 </div>
 <div class="modal-overlay" id="confirmModal">
   <div class="modal-box">
     <div class="modal-icon">⚠️</div>
     <div class="modal-title">Clear ALL entries?<br><small>सभी entries डिलीट होंगी!</small></div>
-    <div class="modal-sub">This cannot be undone.<br>क्या आप confirm करना चाहते हैं?</div>
+    <div class="modal-sub"><strong id="periodName"></strong><br>{{ "Test" if test_sheets else "Live" }} sheets · {{ drivers|length }} vehicles<br>This cannot be undone.<br>क्या आप confirm करना चाहते हैं?</div>
     <div class="modal-btns">
-      <button class="btn-confirm" id="confirmYes">✅ Yes</button>
+      <button class="btn-confirm" id="confirmYes">Reset month</button>
       <button class="btn-cancel" id="confirmNo">❌ Cancel</button>
     </div>
   </div>
@@ -149,6 +169,27 @@ input[type=file] { width:100%; background:var(--input-bg); border:1.5px dashed v
 const resetForm=document.getElementById('resetForm');
 const modal=document.getElementById('confirmModal');
 const resetBtn=document.getElementById('resetBtn');
+function preview(){
+  const m=Number(resetForm.elements.month.value)-1;
+  const y=Number(resetForm.elements.year.value);
+  const count=new Date(y,m+1,0).getDate();
+  const offset=(new Date(y,m,1).getDay()+6)%7;
+  const grid=document.getElementById('calendar');
+  grid.replaceChildren();
+  function add(value,cls){
+    const item=document.createElement('span');
+    item.textContent=value;
+    item.className=cls;
+    grid.append(item);
+  }
+  for(const day of ['Mo','Tu','We','Th','Fr','Sa','Su']) add(day,'weekday');
+  for(let i=0;i<offset;i++) add('','');
+  for(let d=1;d<=count;d++) add(d,(offset+d)%7===0?'sun':'');
+  document.getElementById('summary').textContent=count+' days · '+Math.floor((offset+count)/7)+' Sundays';
+  document.getElementById('periodName').textContent=new Date(y,m,1).toLocaleString('en-IN',{month:'long',year:'numeric'});
+}
+resetForm.addEventListener('change',preview);
+preview();
 let confirmed=false;
 resetForm.addEventListener('submit',function(e){if(confirmed)return;e.preventDefault();modal.classList.add('show');});
 document.getElementById('confirmYes').addEventListener('click',()=>{modal.classList.remove('show');confirmed=true;resetBtn.disabled=true;resetBtn.textContent='⏳ Updating...';resetForm.submit();});
