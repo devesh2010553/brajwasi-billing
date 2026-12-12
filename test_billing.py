@@ -29,7 +29,7 @@ class BillingTests(unittest.TestCase):
                     self.assertFalse(any("userEnteredValue" in c for c in cells[2:8]))
                     for c in cells:
                         rgb = c["userEnteredFormat"]["backgroundColorStyle"]["rgbColor"]
-                        self.assertEqual(rgb["blue"],0.8 if date(y,m,d).weekday()==6 else 1)
+                        self.assertEqual(rgb, dict(red=1, green=1, blue=0 if date(y,m,d).weekday()==6 else 1))
 
     def test_routes(self):
         mock = MagicMock()

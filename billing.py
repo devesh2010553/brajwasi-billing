@@ -37,7 +37,7 @@ def reset_requests(tab, year, month, title):
     daily = []
     for day in range(1, days + 1):
         current = date(year, month, day)
-        rgb = {"red": 1, "green": 0.95, "blue": 0.8} if current.weekday() == 6 else dict(red=1, green=1, blue=1)
+        rgb = dict(red=1, green=1, blue=0 if current.weekday() == 6 else 1)
         values = [cell(day), cell((current - date(1899, 12, 30)).days),
                   {}, {}, {}, {}, {}, {}, cell("No Movement")]
         for value in values:
